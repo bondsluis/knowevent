@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KNOWEVENT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a promoter's working tool, clear and confident, numbers first.
+   IDEA: the box-office seating chart: a hall that fills seat by seat.
+   PICTURE: live seat map of the chosen venue, filled to the predicted occupancy.
+   COLOUR and TYPE: theatre-velvet crimson field, white paper, one electric blue accent; Archivo + Inter.
+   LAYOUT: crimson band with controls + seat map; then price curves, event accounts, model, data, limits. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120a0d);--ink:light-dark(#17090d,#f6eef0);--mute:light-dark(#6b5a5f,#b8a6ab);--line:light-dark(#eadde0,#33222a);--soft:light-dark(#fbf3f5,#1c1015);--red:light-dark(#c4123f,#f0476d);--blue:light-dark(#2f5bff,#6f8cff);--band:light-dark(#b5536a,#3d1a23);--bandink:#fff;--card:light-dark(#fff,#1a0f13)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(28px,4vw,40px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:clamp(22px,2.6vw,27px);font-weight:800;margin-bottom:8px}
+h3{font-size:16px;font-weight:600;margin-bottom:6px}
+p{margin:0 0 10px;max-width:70ch}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--band);color:var(--bandink)}
+.hero p{color:#fdf0f3}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:999px;font-size:13.5px;font-weight:500}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--soft)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+html{scroll-padding-top:72px}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(18px,3vw,40px);margin-top:22px;align-items:stretch}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.controls{background:var(--card);color:var(--ink);border-radius:14px;padding:18px;display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;align-content:start}
+.controls .full{grid-column:1/-1}
+label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:4px}
+select,input{width:100%;font:16px Inter,sans-serif;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
+select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+input[type=range]{padding:0;border:0;accent-color:var(--red);background:transparent}
+.hint{font-size:13px;color:var(--mute);margin-top:3px}
+.stage{display:flex;flex-direction:column;gap:12px}
+.big{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:flex-end}
+.big .n{font:800 clamp(44px,7vw,72px)/1 Archivo,sans-serif}
+.big .k{font-size:13px;color:#fdf0f3}
+.big .v{font:600 21px/1.1 Archivo,sans-serif;white-space:nowrap}
+.seats{position:relative;flex:1;min-height:260px;background:rgba(0,0,0,.18);border-radius:14px}
+.seats svg{position:absolute;inset:0;width:100%;height:100%}
+.tag{display:inline-block;font-size:13px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff}
+.warn{background:#ffd9a8;color:#3a1d00}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px;margin-top:18px}
+.panel{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--card)}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:7px;white-space:nowrap;display:none;z-index:3}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.off td{opacity:.45}
+.acc td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.acc tr.tot td{font-weight:700;border-top:2px solid var(--ink);font-size:15px}
+.pos{color:light-dark(#0a7a2a,#57d37c)}.neg{color:var(--red)}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{flex:1;min-height:44px;border:0;background:var(--bg);color:var(--ink);font:500 15px Inter;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.scroll{overflow-x:auto}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 18px}
+ul{padding-left:20px;margin:6px 0}li{margin:4px 0;max-width:70ch}
+.chk{width:22px;height:22px;min-height:0;accent-color:var(--red)}
+.formula{font:500 14px/1.6 ui-monospace,Menlo,monospace;background:var(--soft);padding:10px 12px;border-radius:9px;overflow-x:auto;white-space:nowrap}
+[hidden]{display:none!important}
+footer{color:var(--mute);font-size:13px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.controls{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:no-preference){.seats circle{transition:fill .35s}}
+.btn{margin-top:10px;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:9px;background:var(--soft);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
+#luT input{min-height:40px;padding:6px 8px}#luT td{padding:5px 4px}#luT input[type=number]{text-align:right;max-width:130px;margin-left:auto;display:block}
+.x{min-width:40px;min-height:40px;border:0;background:transparent;color:var(--mute);font-size:22px;cursor:pointer;border-radius:8px}.x:hover{background:var(--soft);color:var(--red)}
+
+.sl2 input[type=range]{min-height:44px}
+.ticks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;margin-top:2px}
+.ticks button{min-height:36px;border:0;border-radius:7px;background:transparent;color:var(--mute);font:500 12px Inter,sans-serif;cursor:pointer;padding:2px 0;white-space:nowrap}
+.ticks button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.ticks.t2{grid-template-columns:repeat(5,minmax(0,1fr));font-size:12px;color:var(--mute)}.ticks.t2 span:first-child{text-align:left}.ticks.t2 span:last-child{text-align:right}.ticks.t2 span{text-align:center}
+@media(max-width:600px){.ticks{grid-template-columns:repeat(4,minmax(0,1fr))}}
+details.adv{border-top:1px solid var(--line);padding-top:8px}details.adv summary{cursor:pointer;font-weight:600;font-size:14px;min-height:36px;display:flex;align-items:center}
+.advg{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;margin-top:8px}@media(max-width:600px){.advg{grid-template-columns:1fr}}
+.pick{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(18px,3vw,40px);margin-top:28px;align-items:start}
+@media(max-width:860px){.pick{grid-template-columns:minmax(0,1fr)}}
+.sug{background:var(--card);color:var(--ink);border-radius:14px;padding:18px}
+.hero .sug p.hint{color:var(--mute);margin:2px 0 10px}
+.vc{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;max-height:440px;overflow-y:auto}
+.vc li{margin:0;max-width:none}
+.vc button{width:100%;height:100%;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:10px 12px;cursor:pointer;font:14px Inter,sans-serif;display:flex;flex-direction:column;gap:2px}
+.vc button:hover{border-color:var(--red)}.vc button[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}
+.vc .nm{font-weight:600}.vc .mt{font-size:12.5px;color:var(--mute)}.vc .co{font-size:13px;margin-top:4px}
+#fullP .acc td{padding:7px 4px}#fullP .big2{font:800 clamp(30px,4vw,42px)/1.1 Archivo,sans-serif;margin:4px 0 10px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.fzgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}@media(max-width:860px){.fzgrid{grid-template-columns:minmax(0,1fr)}}
+.fzbig{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:flex-end}.fzbig .k{font-size:13px;color:var(--mute)}.fzbig .n{font:800 clamp(36px,5.5vw,56px)/1 Archivo,sans-serif;color:var(--red)}.fzbig .v{font:600 19px/1.2 Archivo,sans-serif}
+nav.pages{display:flex;align-items:center;gap:4px;padding:8px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto}nav.pages b{font:800 15px Archivo,sans-serif;margin-right:14px;color:var(--red)}nav.pages a{flex:none;color:var(--ink);text-decoration:none;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600}nav.pages a[aria-current=page]{background:var(--ink);color:var(--bg)}nav.pages a:hover:not([aria-current=page]){background:var(--soft)}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script><script src="config.js"></script>
+</head>
+<body>
+<nav class="pages" aria-label="Páginas"><b>KNOWEVENT</b><a href="#simulador" id="tabC">Concertos</a><a href="#festival" id="tabF">Festival</a></nav>
+<div id="pgC">
+<header class="band hero" id="simulador">
+<div class="wrap">
+<h1>KNOWEVENT</h1>
+<p>Escolhe o artista, depois o tamanho da sala e o preço do bilhete. Em baixo vês a previsão, escolhes a sala e ficas a saber quanto ganhas com a sala cheia.</p>
+<div class="grid">
+<form class="controls" id="f" autocomplete="off">
+<div class="full"><label for="artist">Artista</label><select id="artist"></select></div>
+<div class="full"><label>Região do concerto</label><div class="seg" id="regSeg"><button type="button" data-r="Porto" aria-pressed="true">Porto</button><button type="button" data-r="Lisboa" aria-pressed="false">Lisboa</button></div></div>
+<div class="full sl2"><label for="capR">Tamanho da sala: <b id="capV"></b></label><input id="capR" type="range" min="0" max="799" step="1" value="250"><div class="ticks" id="tiers"></div></div>
+<div class="full sl2"><label for="price">Preço do bilhete: <b id="priceOut"></b></label><input id="price" type="range" min="2" max="60" step="0.5" value="15"><div class="ticks t2"><span>2 €</span><span>15 €</span><span>30 €</span><span>45 €</span><span>60 €</span></div></div>
+<details class="full adv"><summary>Ajustes avançados</summary><div class="advg">
+<div class="full"><label for="venue">Sala (lista completa)</label><select id="venue"></select></div>
+<div><label for="lis">Ouvintes Spotify/mês na região</label><input id="lis" type="number" min="0" step="1" inputmode="numeric"><div class="hint" id="lisHint"></div></div>
+<div><label for="cap">Lotação exata (lugares)</label><input id="cap" type="number" min="1" step="1" inputmode="numeric"><div class="hint" id="capHint"></div></div>
+<div class="full"><label>Modelo</label><div class="seg" id="modelSeg"><button type="button" data-m="v5" aria-pressed="true">V5 da folha</button><button type="button" data-m="fit" aria-pressed="false">Recalculado</button></div><div class="hint" id="modelHint"></div></div>
+<div class="full"><label for="target">Meta de ocupação para “sala cheia”: <b id="targetOut"></b></label><input id="target" type="range" min="70" max="100" step="1" value="95"></div>
+</div></details>
+</form>
+<div class="stage">
+<div class="big">
+<div><div class="k">Ocupação prevista</div><div class="n" id="occN">–</div></div>
+<div><div class="k">Bilhetes</div><div class="v" id="tixN">–</div></div>
+<div><div class="k">Receita bruta</div><div class="v" id="revN">–</div></div>
+<div><div class="k">Preço para a meta</div><div class="v" id="soN">–</div></div>
+</div>
+<div class="seats" id="seats" role="img" aria-label="Plateia da sala a encher segundo a previsão"><svg id="seatSvg"></svg></div>
+<div><span class="tag" id="seatNote"></span> <span class="tag" id="flag" hidden></span></div>
+</div>
+</div>
+<div class="pick">
+<section class="sug" aria-labelledby="sugH"><h3 id="sugH">Escolhe a sala</h3><p class="hint" id="sugNote"></p><ul class="vc" id="sugL"></ul></section>
+<section class="sug" aria-labelledby="fullH"><h3 id="fullH">Lucro com sala cheia</h3><div id="fullP"></div></section>
+</div>
+</div>
+</header>
+<nav class="scroll" aria-label="Secções"><a href="#simulador">Simulador</a><a href="#preco">Preço</a><a href="#contas">Contas do evento</a><a href="#modelo">Modelo</a><a href="#dados">Dados</a><a href="#limites">Limitações</a></nav>
+
+<section class="band" id="preco"><div class="wrap">
+<h2>Onde está o preço certo</h2>
+<p id="priceLead"></p>
+<div class="cards">
+<div class="panel"><h3>Ocupação prevista por preço</h3><div class="fig" id="figOcc"><svg></svg><div class="tip"></div></div><div class="legend"><span><i style="background:var(--red)"></i>Ocupação prevista</span><span><i style="background:var(--blue)"></i>Meta de sala cheia</span></div></div>
+<div class="panel"><h3>Receita esperada por preço</h3><div class="fig" id="figRev"><svg></svg><div class="tip"></div></div><div class="legend"><span><i style="background:var(--red)"></i>Receita = preço × bilhetes previstos</span></div></div>
+</div>
+</div></section>
+
+<section class="band" id="contas" style="background:var(--soft)"><div class="wrap">
+<h2>Contas do evento</h2>
+<p>Mesma lógica do separador DASHBOARD BETA: receita prevista menos cachet do artista, renda da sala e outros custos. Os valores recomendados vêm das fórmulas da folha SETUP.</p>
+<div class="cards">
+<form class="panel two" id="fin" autocomplete="off">
+<div><label>Cachet do artista</label><div class="seg" id="cachSeg"><button type="button" data-t="fix" aria-pressed="true">Fixo €</button><button type="button" data-t="pct" aria-pressed="false">% receita</button></div></div>
+<div><label for="cachV">Valor</label><input id="cachV" type="number" min="0" step="10" value="1000"><div class="hint" id="cachRec"></div></div>
+<div><label>Sala</label><div class="seg" id="rentSeg"><button type="button" data-t="fix" aria-pressed="true">Fixo €</button><button type="button" data-t="pct" aria-pressed="false">% receita</button></div></div>
+<div><label for="rentV">Valor</label><input id="rentV" type="number" min="0" step="10" value="800"><div class="hint" id="rentRec"></div></div>
+<div><label for="fee">Comissão de bilheteira (%)</label><input id="fee" type="number" min="0" max="50" step="0.5" value="0"></div>
+<div><label for="other">Outros custos (€)</label><input id="other" type="number" min="0" step="50" value="0"><div class="hint">Pessoal, licenças, som, promoção.</div></div>
+<div class="full" style="grid-column:1/-1"><label for="manual">“O que achas que consegues vender?” (bilhetes, opcional)</label><input id="manual" type="number" min="0" step="1" placeholder="Vazio = usa a previsão do modelo"></div>
+</form>
+<div class="panel"><table class="acc" id="acc"></table><p class="hint" style="margin-top:10px">Valores sem IVA. A comissão depende da bilheteira contratada.</p></div>
+</div>
+</div></section>
+
+
+<section class="band" id="modelo"><div class="wrap">
+<h2>O modelo</h2>
+<p>Uma regressão linear que prevê a <b>percentagem da sala vendida</b> a partir de três variáveis da folha “Working the Formula”: popularidade do artista na região (ouvintes mensais no Spotify), lotação da sala e preço do bilhete.</p>
+<div class="formula" id="formula"></div>
+<div class="cards">
+<div class="panel"><h3>Coeficientes</h3><div class="scroll"><table id="coef"></table></div><p class="hint" id="coefNote" style="margin-top:8px"></p></div>
+<div class="panel"><h3>Previsto vs. real nos eventos marcados</h3><div class="fig" id="figSc"><svg></svg><div class="tip"></div></div><div class="legend"><span><i style="background:var(--red);height:10px;width:10px;border-radius:50%"></i>Evento</span><span><i style="background:var(--mute)"></i>Previsão perfeita</span></div></div>
+</div>
+</div></section>
+
+<section class="band" id="dados" style="background:var(--soft)"><div class="wrap">
+<h2>Dados</h2>
+<h3 style="margin-top:14px">Concertos históricos</h3>
+<p>Desmarca um evento para o tirar do modelo recalculado. A primeira leitura do Edmundo Inácio na Casa da Música vem desmarcada porque a folha a atualiza mais abaixo.</p>
+<div class="scroll"><table class="stack" id="evT"></table></div>
+<div class="cards">
+<div><h3>Artistas: ouvintes mensais no Spotify</h3><input id="aq" type="search" placeholder="Procurar artista" aria-label="Procurar artista" style="margin:6px 0 8px"><div class="scroll" style="max-height:460px;overflow-y:auto"><table id="arT"></table></div><p class="hint">* Porto estimado na folha com o rácio médio Porto/Lisboa.</p></div>
+<div><h3>Salas e lotação</h3><div class="scroll" style="max-height:520px;overflow-y:auto"><table id="veT"></table></div></div>
+</div>
+<div class="cards">
+<div><h3>Cachets conhecidos</h3><div class="scroll"><table id="caT"></table></div><p class="hint">† Valores de imprensa (2017) que a folha avisa que inflacionam a média.</p></div>
+<div><h3>Rendas de sala conhecidas</h3><div class="scroll"><table id="reT"></table></div></div>
+</div>
+</div></section>
+
+<section class="band" id="limites"><div class="wrap">
+<h2>Limitações e próximos passos</h2>
+<div class="two">
+<div><h3>O que ainda limita a previsão</h3><ul>
+<li><b>Poucos dados.</b> 19 concertos (11 no modelo V5). Com isto, nenhum coeficiente é estatisticamente sólido e o R² fica entre 0,29 e 0,39.</li>
+<li><b>O coeficiente da sala foi ajustado à mão</b> (−0,00009) no V5, não estimado.</li>
+<li><b>Preço confundido com fama.</b> Os artistas mais conhecidos cobram mais e esgotam na mesma, por isso com todos os dados o preço aparece a <i>aumentar</i> a ocupação. É isso que a tua folha “Dificuldades” já notava.</li>
+<li><b>Linear e sem limites.</b> Pode prever abaixo de 0% ou acima de 100%; aqui a ocupação é cortada nesses extremos.</li>
+<li><b>Festivais sem histórico.</b> A página Festival só faz contas (preço pela regra do multiplicador, custos e break-even); não prevê ocupação porque ainda não há festivais passados nos dados.</li>
+<li><b>Ouvintes num só momento</b> (jan. 2024) e só Lisboa/Porto; data do concerto, dia da semana e antecedência de venda ainda não entram.</li>
+</ul></div>
+<div><h3>Para chegar a um ML a sério</h3><ul>
+<li>Recolher 150+ concertos com vendas finais (bilheteiras, salas parceiras, a recolha Fnac já começada).</li>
+<li>Usar a <b>razão ouvintes/lotação</b> e o <b>preço relativo</b> ao habitual do artista, para separar preço de fama.</li>
+<li>Passar a regressão logística ou beta (resultado sempre entre 0 e 100%) e depois a gradient boosting quando houver dados.</li>
+<li>Juntar dia da semana, mês, género, concorrência na mesma data e dias de venda (curva de vendas diária).</li>
+<li>Validar sempre em eventos que o modelo não viu antes de confiar num número.</li>
+</ul></div>
+</div>
+<footer style="margin-top:28px">Fonte: V5_BONDS.AI.xlsx (separadores Historic and current data, Testing regression w real data, Artists Spotify Data, Venues Space, SETUP, Artist Cachet, Venue Rent, DASHBOARD BETA). Primeira versão do KNOWEVENT.</footer>
+</div></section>
+</div>
+<div id="pgF" hidden>
+<header class="band hero"><div class="wrap"><h1>Festival</h1><p>Cartaz de vários artistas, preço do passe pelo cabeça de cartaz e o ponto em que o festival se paga.</p></div></header>
+<section class="band" id="fzBody"><div class="wrap">
+<p>Num festival vendes um cartaz e um conceito, não um nome. Mete os artistas, a lotação e os custos: a página encontra o cabeça de cartaz, propõe o preço do passe e diz quantos bilhetes precisas de vender para não perder dinheiro.</p>
+<div class="grid fzgrid">
+<div class="panel">
+<h3>Cartaz</h3>
+<form id="fz" autocomplete="off"><label for="fzName">Nome do festival</label><input id="fzName" value="Bonds Festival" style="margin-bottom:10px">
+<div class="scroll"><table id="luT"></table></div>
+<button type="button" id="luAdd" class="btn">+ Adicionar artista</button>
+<p class="hint" style="margin-top:10px">Ouvintes: Filipe Karlsson (18,8 mil) e Luís Severo (13,3 mil) são os ouvintes mensais totais no Viberate, aproximados e sem data. Os restantes são <b>valores provisórios</b>: confirma no Spotify for Artists e escreve por cima. O cachet sugerido usa a regra da folha (1,1332 × ouvintes − 693), que nos nomes maiores tende a sair alto; troca pelo valor negociado.</p>
+<div class="two" style="margin-top:12px">
+<div><label for="fzMult">Multiplicador sobre o preço do cabeça de cartaz: <b id="fzMultOut"></b></label><input id="fzMult" type="range" min="1" max="3" step="0.05" value="1.5"><div class="hint">1,5× é a regra de experiência do Luís, não vem de dados.</div></div>
+<div><label for="fzPrice">Preço do passe (€)</label><input id="fzPrice" type="number" min="0" step="0.5"><div class="hint" id="fzPriceHint"></div></div>
+<div><label for="fzCap">Lotação do recinto</label><input id="fzCap" type="number" min="1" step="50" value="1500"></div>
+<div><label for="fzRent">Recinto (€)</label><input id="fzRent" type="number" min="0" step="50"><div class="hint">Regra da folha: 3,5 × lotação − 150.</div></div>
+<div><label for="fzProd">Produção (€)</label><input id="fzProd" type="number" min="0" step="100" value="6000"><div class="hint">Som, luz, palco, segurança, staff, licenças, promoção.</div></div>
+<div><label for="fzFee">Comissão de bilheteira (%)</label><input id="fzFee" type="number" min="0" max="50" step="0.5" value="5"></div>
+</div></form>
+</div>
+<div class="stage">
+<div class="panel fzbig">
+<div><div class="k">Cabeça de cartaz</div><div class="v" id="fzHead">–</div></div>
+<div><div class="k">Preço do passe</div><div class="n" id="fzP">–</div></div>
+<div><div class="k">Custos totais</div><div class="v" id="fzCost">–</div></div>
+<div><div class="k">Break-even</div><div class="v" id="fzBE">–</div></div>
+</div>
+<div class="panel"><h3>Receita líquida por bilhetes vendidos</h3><div class="fig" id="figFz"><svg></svg><div class="tip"></div></div><div class="legend"><span><i style="background:var(--red)"></i>Receita líquida de comissão</span><span><i style="background:var(--blue)"></i>Custos totais e break-even</span></div></div>
+<div class="panel"><table class="acc" id="fzAcc"></table></div>
+</div>
+</div>
+<div class="panel" style="margin-top:22px"><h3>Cenários de venda</h3><div class="scroll"><table class="stack" id="fzSc"></table></div><p class="hint" id="fzRisk" style="margin-top:8px"></p></div>
+<p class="hint" style="margin-top:14px"><b>Exploratório.</b> O modelo de ocupação do KNOWEVENT foi treinado em 19 concertos de um só artista; não há ainda dados históricos de festivais, por isso aqui não se prevê a ocupação. O que se mostra são as contas: preço pela regra do multiplicador, custos somados e quantos bilhetes pagam o evento. O peso do conceito, da data, do sítio e da concorrência fica de fora até haver festivais passados para comparar.</p>
+</div></section>
+</div>
+
+<script>
+{
+const D={"events":[{"artist":"Napa","venue":"Teatro Maria Matos","city":"Lisbon","price":15.0,"cap":444.0,"sold":348.0,"occ":0.7838,"listeners":9130.0,"concert":"2024-05-22","row":8},{"artist":"Best Youth","venue":"Teatro Maria Matos","city":"Lisbon","price":16.5,"cap":444.0,"sold":444.0,"occ":1.0,"listeners":5229.0,"concert":"2024-01-23","row":9},{"artist":"Miguel Araújo","venue":"Teatro Maria Matos","city":"Lisbon","price":40.8784,"cap":444.0,"sold":425.0,"occ":0.9572,"listeners":28495.0,"concert":"2024-02-27","row":10},{"artist":"Manel Cruz","venue":"Casa da Música","city":"Porto","price":35.0,"cap":1180.0,"sold":1180.0,"occ":1.0,"listeners":3027.0,"concert":"2024-02-28","row":11},{"artist":"Capitão Fausto","venue":"Casa da Música","city":"Porto","price":25.0,"cap":1180.0,"sold":676.0,"occ":0.5729,"listeners":15589.0,"concert":"2024-04-16","row":12},{"artist":"Joana Almeirante","venue":"Teatro Maria Matos","city":"Lisbon","price":18.6261,"cap":444.0,"sold":37.0,"occ":0.0833,"listeners":1791.0,"concert":"2024-10-09","row":13},{"artist":"Marta Pereira da Costa","venue":"Casa da Música","city":"Porto","price":24.7966,"cap":1180.0,"sold":541.0,"occ":0.4585,"listeners":1792.0,"concert":"2024-05-11","row":14},{"artist":"Miguel Araújo","venue":"Teatro Sá da Bandeira","city":"Porto","price":32.5984,"cap":864.0,"sold":758.0,"occ":0.8773,"listeners":11650.0,"concert":"2024-03-21","row":15},{"artist":"Bruno Pernadas","venue":"Culturgest - Auditório Emílio Rui Vilar","city":"Lisbon","price":16.0,"cap":614.0,"sold":541.0,"occ":0.8811,"listeners":1802.0,"concert":"2024-03-21","row":16},{"artist":"Ana Lua Caiano","venue":"Auditório Carlos Paredes","city":"Lisbon","price":12.0,"cap":113.0,"sold":46.0,"occ":0.4071,"listeners":4381.0,"concert":"2024-02-03","row":17},{"artist":"Edmundo Inácio","venue":"Casa da Música","city":"Porto","price":20.0,"cap":1180.0,"sold":533.0,"occ":0.4517,"listeners":1321.0,"concert":"2024-02-03","row":18},{"artist":"Expresso Transatlântico","venue":"Auditório Carlos Paredes","city":"Lisbon","price":15.0,"cap":113.0,"sold":55.0,"occ":0.4867,"listeners":2943.0,"concert":"2024-02-16","row":19},{"artist":"Milhanas","venue":"Teatro Maria Matos","city":"Lisbon","price":18.6261,"cap":444.0,"sold":329.0,"occ":0.741,"listeners":5692.0,"concert":"2024-05-13","row":20},{"artist":"Napa","venue":"Teatro Maria Matos","city":"Lisbon","price":15.0,"cap":888.0,"sold":591.0,"occ":0.6655,"listeners":9130.0,"concert":"2024-05-22","row":21},{"artist":"Milhanas","venue":"Casa da Criatividade","city":"Porto","price":6.71,"cap":464.0,"sold":127.0,"occ":0.2737,"listeners":2088.0,"concert":"2024-02-16","row":22},{"artist":"Bia Maria","venue":"Casa da Criatividade","city":"Porto","price":3.0,"cap":96.0,"sold":42.0,"occ":0.4375,"listeners":259.0,"concert":"2024-02-29","row":23},{"artist":"Luca Argel","venue":"CINE-TEATRO GARRETT","city":"Porto","price":10.0,"cap":468.0,"sold":32.0,"occ":0.0684,"listeners":2563.0,"concert":"2024-03-30","row":24},{"artist":"Blind Zero","venue":"CINETEATRO ANTÓNIO LAMOSO","city":"Porto","price":8.0,"cap":192.0,"sold":145.0,"occ":0.7552,"listeners":1031.0,"concert":"2024-02-24","row":25},{"artist":"Cassete Pirata","venue":"Teatro Municipal Joaquim Benite","city":"Lisbon","price":15.0,"cap":428.0,"sold":282.0,"occ":0.6589,"listeners":9672.0,"concert":"2024-02-10","row":26},{"artist":"Edmundo Inácio","venue":"Casa da Música","city":"Porto","price":20.0,"cap":1180.0,"sold":573.0,"occ":0.4856,"listeners":1321.0,"concert":"2024-02-03","row":27}],"artists":[{"artist":"Napa","city":"Lisbon","listeners":9130,"est":false},{"artist":"Napa","city":"Porto","listeners":3795,"est":false},{"artist":"Best Youth","city":"Lisbon","listeners":5229,"est":false},{"artist":"Best Youth","city":"Porto","listeners":2275,"est":false},{"artist":"Manel Cruz","city":"Lisbon","listeners":6674,"est":false},{"artist":"Manel Cruz","city":"Porto","listeners":3027,"est":false},{"artist":"Miguel Araújo","city":"Lisbon","listeners":28495,"est":false},{"artist":"Miguel Araújo","city":"Porto","listeners":11650,"est":false},{"artist":"Capitão Fausto","city":"Lisbon","listeners":38062,"est":false},{"artist":"Capitão Fausto","city":"Porto","listeners":15589,"est":false},{"artist":"Joana Almeirante","city":"Lisbon","listeners":1791,"est":false},{"artist":"Joana Almeirante","city":"Porto","listeners":761,"est":false},{"artist":"Marta Pereira da Costa","city":"Lisbon","listeners":5403,"est":false},{"artist":"Marta Pereira da Costa","city":"Porto","listeners":1792,"est":false},{"artist":"Salto","city":"Lisbon","listeners":2046,"est":false},{"artist":"Salto","city":"Porto","listeners":928,"est":false},{"artist":"Nunca Mates o Mandarim","city":"Lisbon","listeners":4112,"est":false},{"artist":"Nunca Mates o Mandarim","city":"Porto","listeners":2215,"est":false},{"artist":"Carlos Sanches","city":"Lisbon","listeners":75,"est":false},{"artist":"Carlos Sanches","city":"Porto","listeners":78,"est":false},{"artist":"Chibatada","city":"Lisbon","listeners":18,"est":false},{"artist":"Chibatada","city":"Porto","listeners":37,"est":false},{"artist":"Os Quatro e Meia","city":"Lisbon","listeners":113714,"est":false},{"artist":"Os Quatro e Meia","city":"Porto","listeners":47364,"est":false},{"artist":"Os Azeitonas","city":"Lisbon","listeners":16440,"est":false},{"artist":"Os Azeitonas","city":"Porto","listeners":7062,"est":false},{"artist":"Nena","city":"Lisbon","listeners":53339,"est":false},{"artist":"Nena","city":"Porto","listeners":20039,"est":false},{"artist":"Tiago Nacarato","city":"Lisbon","listeners":15144,"est":false},{"artist":"Tiago Nacarato","city":"Porto","listeners":6428,"est":true},{"artist":"Bruno Pernadas","city":"Lisbon","listeners":1802,"est":false},{"artist":"Bruno Pernadas","city":"Porto","listeners":765,"est":true},{"artist":"Ana Lua Caiano","city":"Lisbon","listeners":4381,"est":false},{"artist":"Ana Lua Caiano","city":"Porto","listeners":1692,"est":false},{"artist":"B Fachada","city":"Lisbon","listeners":11753,"est":false},{"artist":"B Fachada","city":"Porto","listeners":4703,"est":false},{"artist":"Luísa Sobral","city":"Lisbon","listeners":16650,"est":false},{"artist":"Luísa Sobral","city":"Porto","listeners":6261,"est":false},{"artist":"PIRUKA","city":"Lisbon","listeners":124435,"est":false},{"artist":"PIRUKA","city":"Porto","listeners":54892,"est":false},{"artist":"EU.CLIDES","city":"Lisbon","listeners":17901,"est":false},{"artist":"EU.CLIDES","city":"Porto","listeners":6562,"est":false},{"artist":"SILENTIDE","city":"Lisbon","listeners":54,"est":false},{"artist":"SILENTIDE","city":"Porto","listeners":53,"est":false},{"artist":"ANTÓNIO ZAMBUJO","city":"Lisbon","listeners":41211,"est":false},{"artist":"ANTÓNIO ZAMBUJO","city":"Porto","listeners":15776,"est":false},{"artist":"GNR","city":"Lisbon","listeners":42945,"est":false},{"artist":"GNR","city":"Porto","listeners":18485,"est":false},{"artist":"LEONOR BALDAQUE","city":"Lisbon","listeners":35,"est":false},{"artist":"LEONOR BALDAQUE","city":"Porto","listeners":17,"est":false},{"artist":"MARISA LIZ","city":"Lisbon","listeners":30228,"est":false},{"artist":"MARISA LIZ","city":"Porto","listeners":11712,"est":false},{"artist":"BLIND ZERO","city":"Lisbon","listeners":2253,"est":false},{"artist":"BLIND ZERO","city":"Porto","listeners":1031,"est":false},{"artist":"INÊS MARQUES LUCAS","city":"Lisbon","listeners":2495,"est":false},{"artist":"INÊS MARQUES LUCAS","city":"Porto","listeners":866,"est":false},{"artist":"LUÍS REPRESAS","city":"Lisbon","listeners":5804,"est":false},{"artist":"LUÍS REPRESAS","city":"Porto","listeners":2173,"est":false},{"artist":"DILLAZ","city":"Lisbon","listeners":274079,"est":false},{"artist":"DILLAZ","city":"Porto","listeners":123966,"est":false},{"artist":"DIOGO PIÇARRA","city":"Lisbon","listeners":120840,"est":false},{"artist":"DIOGO PIÇARRA","city":"Porto","listeners":51180,"est":false},{"artist":"FILIPE SAMBADO","city":"Lisbon","listeners":3150,"est":false},{"artist":"FILIPE SAMBADO","city":"Porto","listeners":1128,"est":false},{"artist":"EDMUNDO INÁCIO","city":"Lisbon","listeners":3386,"est":false},{"artist":"EDMUNDO INÁCIO","city":"Porto","listeners":1321,"est":false},{"artist":"Expresso Transatlântico","city":"Lisbon","listeners":2943,"est":false},{"artist":"Expresso Transatlântico","city":"Porto","listeners":1115,"est":false},{"artist":"Milhanas","city":"Lisbon","listeners":5692,"est":false},{"artist":"Milhanas","city":"Porto","listeners":2088,"est":false},{"artist":"Bia Maria","city":"Lisbon","listeners":667,"est":false},{"artist":"Bia Maria","city":"Porto","listeners":259,"est":false},{"artist":"Luca Argel","city":"Lisbon","listeners":6945,"est":false},{"artist":"Luca Argel","city":"Porto","listeners":2563,"est":false},{"artist":"Cassete Pirata","city":"Lisbon","listeners":9672,"est":false},{"artist":"Cassete Pirata","city":"Porto","listeners":3943,"est":false},{"artist":"Mimi Froes","city":"Lisbon","listeners":6090,"est":false},{"artist":"Mimi Froes","city":"Porto","listeners":2016,"est":false},{"artist":"Carolina de Deus","city":"Lisbon","listeners":37275,"est":false},{"artist":"Carolina de Deus","city":"Porto","listeners":15361,"est":false}],"venues":[{"venue":"Teatro Maria Matos","city":"Lisbon","cap":444.0,"note":""},{"venue":"Casa da Música","city":"Porto","cap":1180.0,"note":""},{"venue":"Teatro Sá da Bandeira","city":"Porto","cap":864.0,"note":""},{"venue":"Auditório Carlos Paredes","city":"Lisbon","cap":113.0,"note":""},{"venue":"Mouco","city":"Porto","cap":300.0,"note":""},{"venue":"Hard Club","city":"Porto","cap":1000.0,"note":"Sala 1"},{"venue":"Culturgest - Auditório Emílio Rui Vilar","city":"Lisbon","cap":614.0,"note":""},{"venue":"CÍRCULO CATÓLICO DOS OPERÁRIOS DO PORTO","city":"Porto","cap":350.0,"note":"de pé"},{"venue":"SUPER BOCK ARENA","city":"Porto","cap":4500.0,"note":"sentado"},{"venue":"CASINO DA PÓVOA","city":"Porto","cap":580.0,"note":"sentado"},{"venue":"FÓRUM DA MAIA","city":"Porto","cap":614.0,"note":"sentado"},{"venue":"MAUS HÁBITOS","city":"Porto","cap":null,"note":""},{"venue":"COLISEU DO PORTO","city":"Porto","cap":3000.0,"note":"sentado"},{"venue":"TEATRO MUNICIPAL RIVOLI","city":"Porto","cap":1300.0,"note":""},{"venue":"SALA M.OU.CO.","city":"Porto","cap":300.0,"note":""},{"venue":"MUSEU DO CARRO ELÉCTRICO","city":"Porto","cap":null,"note":""},{"venue":"HARD ROCK CAFÉ PORTO","city":"PORTO","cap":null,"note":""},{"venue":"CINETEATRO EDUARDO BRAZÃO","city":"Gaia","cap":275.0,"note":""},{"venue":"AUDITÓRIO MUNICIPAL DE GONDOMAR","city":"Gondomar","cap":241.0,"note":""},{"venue":"CASA DAS ARTES DE FELGUEIRAS","city":"Felgueiras","cap":267.0,"note":""},{"venue":"CINETEATRO ANTÓNIO LAMOSO","city":"SantaMariaDaFeira","cap":192.0,"note":""},{"venue":"AUDITÓRIO FRANCISCO DE ASSIS","city":"Porto","cap":399.0,"note":""},{"venue":"MOSTEIRO DE SÃO BENTO DA VITÓRIA","city":"Porto","cap":320.0,"note":"sentado"},{"venue":"PLANO B","city":"Porto","cap":500.0,"note":"mas deve ser o clube inteiro. Deve ser tipo 200"},{"venue":"CINETEATRO DE AMARANTE","city":"Amarante","cap":386.0,"note":""},{"venue":"TEATRO MUNICIPAL DE VILA DO CONDE","city":"VilaDoConde","cap":567.0,"note":""},{"venue":"CASA DIOCESANA  SEMINÁRIO DE VILAR","city":"Porto","cap":1280.0,"note":""},{"venue":"MULTIUSOS GONDOMAR","city":"Gondomar","cap":4800.0,"note":""},{"venue":"CINE-TEATRO GARRETT","city":"PóvoaDeVarzim","cap":468.0,"note":""},{"venue":"Casa da Criatividade","city":"São João da Madeira","cap":464.0,"note":""},{"venue":"TEATRO MUNICIPAL JOAQUIM BENITE","city":"Lisbon","cap":428.0,"note":""},{"venue":"TEATRO MUNICIPAL BALTAZAR DIAS","city":"Funchal","cap":384.0,"note":""}],"cachets":[{"artist":"Napa","venue":"Mouco","listeners":3795.0,"cachet":1200.0,"date":"2024-01-14","press":false},{"artist":"Miguel Araújo","venue":null,"listeners":11650.0,"cachet":13625.0,"date":"2017-12-31","press":true},{"artist":"Salto","venue":"Mouco","listeners":928.0,"cachet":1800.0,"date":"2024-01-14","press":false},{"artist":"Nunca Mates o Mandarim","venue":"Mouco","listeners":2215.0,"cachet":500.0,"date":"2024-01-14","press":false},{"artist":"Carlos Sanches","venue":"Mouco","listeners":78.0,"cachet":150.0,"date":"2024-01-14","press":false},{"artist":"Chibatada","venue":"Mouco","listeners":37.0,"cachet":300.0,"date":"2024-01-14","press":false},{"artist":"B Fachada","venue":null,"listeners":4703.0,"cachet":4000.0,"date":"2023-12-31","press":false},{"artist":"Luisa Sobral","venue":null,"listeners":6261.0,"cachet":6500.0,"date":"2017-12-31","press":true}],"rents":[{"venue":"M.Ou.Co","city":"Porto","cap":300.0,"rent":1500.0},{"venue":"CCOP","city":"Porto","cap":350.0,"rent":650.0},{"venue":"Casa da Arquitetura","city":"Porto","cap":300.0,"rent":900.0}]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(x,d=0)=>Number(x).toLocaleString('pt-PT',{minimumFractionDigits:d,maximumFractionDigits:d});
+const eur=(x,d=0)=>nf(x,d)+' €';
+const pct=x=>nf(x*100,0)+'%';
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const tc=s=>s.split(' ').map(w=>w.length>2&&w===w.toUpperCase()?w[0]+w.slice(1).toLowerCase():w).join(' ');
+
+// artists: merge by case-insensitive name
+const AR={};
+for(const a of D.artists){const k=a.artist.toLowerCase().trim();AR[k]=AR[k]||{name:tc(a.artist.trim())};AR[k][a.city==='Lisbon'?'lis':'por']=a.listeners;if(a.est)AR[k].est=true}
+const artists=Object.values(AR).sort((a,b)=>a.name.localeCompare(b.name,'pt'));
+// salas: f=1 vem da folha Venues Space; as outras são lotações aproximadas de referência pública
+const VL=[
+['Teatro Maria Matos','Lisboa','Lisboa',444,1],['Auditório Carlos Paredes','Lisboa','Lisboa',113,1],['Culturgest – Auditório Emílio Rui Vilar','Lisboa','Lisboa',614,1],['Teatro Municipal Joaquim Benite','Almada','Lisboa',428,1],
+['Concerto em casa / Sofar Sounds','Lisboa','Lisboa',40,0],['Fábrica Braço de Prata','Lisboa','Lisboa',90,0],['Casa Independente','Lisboa','Lisboa',100,0],['Damas','Lisboa','Lisboa',150,0],['Galeria Zé dos Bois (ZDB)','Lisboa','Lisboa',200,0],['Titanic Sur Mer','Lisboa','Lisboa',300,0],['B.Leza','Lisboa','Lisboa',400,0],['Casa Capitão (salas de 30 a 500)','Lisboa','Lisboa',500,0],['LAV – Lisboa ao Vivo, sala 2','Lisboa','Lisboa',500,0],['Village Underground Lisboa','Lisboa','Lisboa',600,0],['Teatro São Luiz','Lisboa','Lisboa',700,0],['Capitólio','Lisboa','Lisboa',800,0],['Cinema São Jorge','Lisboa','Lisboa',800,0],['Teatro Tivoli BBVA','Lisboa','Lisboa',1100,0],['LAV – Lisboa ao Vivo, sala 1','Lisboa','Lisboa',1200,0],['CCB – Grande Auditório','Lisboa','Lisboa',1400,0],['Aula Magna','Lisboa','Lisboa',1600,0],['Coliseu dos Recreios','Lisboa','Lisboa',3000,0],['Sagres Campo Pequeno','Lisboa','Lisboa',8000,0],['MEO Arena','Lisboa','Lisboa',20000,0],
+['Concerto em casa / Sofar Sounds','Porto','Porto',40,0],['HotFive Jazz & Blues Club','Porto','Porto',120,0],['Passos Manuel','Porto','Porto',150,0],['Auditório de Serralves','Porto','Porto',200,0],['Teatro Carlos Alberto','Porto','Porto',250,0],['Maus Hábitos','Porto','Porto',250,0],['Plano B','Porto','Porto',250,0],['Casa da Música – Sala 2','Porto','Porto',300,0],['M.Ou.Co. (Mouco)','Porto','Porto',300,1],['Hard Club – Sala 2','Porto','Porto',350,0],['Círculo Católico dos Operários do Porto','Porto','Porto',350,1],
+['Mosteiro de São Bento da Vitória','Porto','Porto',320,1],['Auditório Francisco de Assis','Porto','Porto',399,1],['Teatro Sá da Bandeira','Porto','Porto',864,1],['Hard Club – Sala 1','Porto','Porto',1000,1],['Casa da Música – Sala Suggia','Porto','Porto',1180,1],['Teatro Municipal Rivoli','Porto','Porto',1300,1],['Casa Diocesana – Seminário de Vilar','Porto','Porto',1280,1],['Coliseu do Porto','Porto','Porto',3000,1],['Super Bock Arena','Porto','Porto',4500,1],
+['Cineteatro Eduardo Brazão','Gaia','Porto',275,1],['Auditório Municipal de Gondomar','Gondomar','Porto',241,1],['Multiusos de Gondomar','Gondomar','Porto',4800,1],['Casino da Póvoa','Póvoa de Varzim','Porto',580,1],['Cine-Teatro Garrett','Póvoa de Varzim','Porto',468,1],['Fórum da Maia','Maia','Porto',614,1],['Teatro Municipal de Vila do Conde','Vila do Conde','Porto',567,1],['Cineteatro António Lamoso','Santa Maria da Feira','Porto',192,1],['Casa da Criatividade','São João da Madeira','Porto',464,1],['Casa das Artes de Felgueiras','Felgueiras','Porto',267,1],['Cineteatro de Amarante','Amarante','Porto',386,1],
+['Teatro Municipal Baltazar Dias','Funchal','Outros',384,1]];
+const RENT={'M.Ou.Co. (Mouco)':1500,'Círculo Católico dos Operários do Porto':650};
+const venues=VL.map(([name,city,region,cap,f])=>({name,city,region,cap,f,r:RENT[name]})).sort((a,b)=>a.name.localeCompare(b.name,'pt'));
+const TIERS=[[0,50],[50,100],[100,300],[300,600],[600,1200],[1200,2000],[2000,4000],[4000,8000]];
+const tierOf=c=>{const i=TIERS.findIndex(([a,b])=>c<=b);return i<0?7:i};
+const rentOf=v=>v.r??Math.max(0,Math.round((3.5*v.cap-150)/10)*10);
+const tierLbl=i=>i===7?'+4000':`${TIERS[i][0]}–${TIERS[i][1]}`;
+const idxToCap=x=>{const i=Math.min(7,Math.floor(x/100)),[a,b]=TIERS[i];return Math.max(1,Math.round(a+(x%100)/99*(b-a)))};
+const capToIdx=c=>{const i=tierOf(c),[a,b]=TIERS[i];return i*100+Math.round(clamp((c-a)/(b-a),0,1)*99)};
+const events=D.events.map(e=>({...e,inc:e.row!==18}));
+
+const V5={a:0.7203316479899338,L:4.450567005779183e-05,C:-9e-05,P:-0.015730069869774776,r2:0.3855,n:11,se:{a:0.28779,L:1.98741e-05,C:null,P:0.017322},p:{a:0.0368,L:0.0555,C:null,P:0.3904}};
+
+function ols(rows){
+  const X=rows.map(e=>[1,e.listeners,e.cap,e.price]),y=rows.map(e=>e.occ),n=rows.length,k=4;
+  if(n<=k)return null;
+  const XtX=[...Array(k)].map((_,i)=>[...Array(k)].map((_,j)=>X.reduce((s,r)=>s+r[i]*r[j],0)));
+  const Xty=[...Array(k)].map((_,i)=>X.reduce((s,r,t)=>s+r[i]*y[t],0));
+  const M=XtX.map((r,i)=>[...r,...[...Array(k)].map((_,j)=>i===j?1:0)]);
+  for(let c=0;c<k;c++){let p=c;for(let r=c+1;r<k;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];const d=M[c][c];if(Math.abs(d)<1e-12)return null;for(let j=0;j<2*k;j++)M[c][j]/=d;for(let r=0;r<k;r++)if(r!==c){const f=M[r][c];for(let j=0;j<2*k;j++)M[r][j]-=f*M[c][j]}}
+  const inv=M.map(r=>r.slice(k)),b=inv.map(r=>r.reduce((s,v,j)=>s+v*Xty[j],0));
+  const yh=X.map(r=>r.reduce((s,v,j)=>s+v*b[j],0)),ym=y.reduce((s,v)=>s+v,0)/n;
+  const sse=y.reduce((s,v,i)=>s+(v-yh[i])**2,0),sst=y.reduce((s,v)=>s+(v-ym)**2,0),s2=sse/(n-k);
+  const se=inv.map((r,i)=>Math.sqrt(Math.max(0,r[i]*s2)));
+  return{a:b[0],L:b[1],C:b[2],P:b[3],r2:1-sse/sst,n,se:{a:se[0],L:se[1],C:se[2],P:se[3]}};
+}
+
+const S={model:'v5',cach:'fix',rent:'fix'};
+let FIT=ols(events.filter(e=>e.inc));
+const M=()=>S.model==='v5'?V5:(FIT||V5);
+const raw=(m,L,C,P)=>m.a+m.L*L+m.C*C+m.P*P;
+const occ=(m,L,C,P)=>clamp(raw(m,L,C,P),0,1);
+const soPrice=(m,L,C,t)=>m.P<0?(t-m.a-m.L*L-m.C*C)/m.P:null;
+
+// controls
+$('artist').innerHTML=artists.map((a,i)=>`<option value="${i}">${esc(a.name)}</option>`).join('');
+$('venue').innerHTML=`<option value="-1">Sala por escolher: usa a barra de lotação</option>`+venues.map((v,i)=>`<option value="${i}">${esc(v.name)} · ${esc(v.city)} · ~${nf(v.cap)}</option>`).join('');
+$('artist').value=artists.findIndex(a=>a.name==='Milhanas');
+$('venue').value=venues.findIndex(v=>v.name==='M.Ou.Co. (Mouco)');S.reg='Porto';
+function setLis(){
+  const a=artists[$('artist').value],L=S.reg==='Lisboa'?a.lis:S.reg==='Porto'?a.por:null;
+  $('lis').value=L??'';
+  $('lisHint').textContent=L==null?'Sem dados para esta região: escreve um valor.':`${S.reg}${S.reg==='Porto'&&a.est?', estimado':''}. Podes alterar.`;
+}
+function autoFill(){
+  const a=artists[$('artist').value],v=venues[$('venue').value];
+  if(!v){setLis();$('capHint').textContent='Definida pela barra. Podes escrever outro valor.';syncReg();return}
+  S.reg=v.region;syncReg();
+  const L=v.region==='Lisboa'?a.lis:v.region==='Porto'?a.por:null;
+  $('lis').value=L??'';
+  $('lisHint').textContent=L==null?'Sem dados para esta região: escreve um valor.':`${v.region}${v.region==='Porto'&&a.est?', estimado':''}. Podes alterar.`;
+  $('cap').value=v.cap??'';
+  $('capHint').textContent=v.f?'Da folha Venues Space. Podes alterar.':'Lotação aproximada: confirma com a sala.';$('capR').value=capToIdx(v.cap);
+  $('cachV').value=Math.max(0,Math.round((Number($('lis').value)*1.1332-693)/50)*50)||300;
+  $('rentV').value=rentOf(v);
+  S.cach='fix';S.rent='fix';syncSeg();
+}
+function syncReg(){for(const b of $('regSeg').children)b.setAttribute('aria-pressed',b.dataset.r===S.reg)}
+function syncSeg(){
+  for(const b of $('modelSeg').children)b.setAttribute('aria-pressed',b.dataset.m===S.model);
+  for(const b of $('cachSeg').children)b.setAttribute('aria-pressed',b.dataset.t===S.cach);
+  for(const b of $('rentSeg').children)b.setAttribute('aria-pressed',b.dataset.t===S.rent);
+}
+const inp=()=>({L:Number($('lis').value)||0,C:Math.max(1,Number($('cap').value)||1),P:Number($('price').value),t:Number($('target').value)/100});
+
+// seat map
+function drawSeats(o,C){
+  const s=$('seatSvg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const dots=Math.min(C,360),per=C/dots;
+  const cols=Math.max(8,Math.round(Math.sqrt(dots*W/H*1.3))),rows=Math.ceil(dots/cols);
+  const pad=18,stageH=34,cw=(W-2*pad)/cols,ch=(H-2*pad-stageH)/rows,r=Math.max(2,Math.min(cw,ch)*.36);
+  const filled=Math.round(o*dots);let out=`<rect x="${W*.22}" y="${pad-6}" width="${W*.56}" height="14" rx="7" fill="rgba(255,255,255,.85)"/><text x="${W/2}" y="${pad+4}" text-anchor="middle" font-size="10" font-weight="600" fill="#9a3a51">PALCO</text>`;
+  let i=0;
+  for(let rI=0;rI<rows;rI++)for(let c=0;c<cols&&i<dots;c++,i++){
+    const x=pad+cw*(c+.5),dx=(c-(cols-1)/2)/cols,y=pad+stageH+ch*(rI+.5)-dx*dx*ch*2.2+ch*.55;
+    out+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${i<filled?'#ffffff':'rgba(255,255,255,.18)'}"/>`;
+  }
+  s.innerHTML=out;
+  $('seatNote').textContent=per>1.05?`1 ponto ≈ ${nf(per,1)} lugares · ${nf(C)} lugares`:`${nf(C)} lugares`;
+}
+
+// generic line chart
+function lineChart(id,xs,ys,{ymax,fmtY,fmtX,mark,hline,vline,tipFn}){
+  const box=$(id),s=box.querySelector('svg'),tip=box.querySelector('.tip'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const narrow=W<520,l=narrow?40:52,r=14,t=12,b=34,x0=xs[0],x1=xs[xs.length-1];
+  const X=x=>l+(x-x0)/(x1-x0)*(W-l-r),Y=y=>t+(1-y/ymax)*(H-t-b);
+  let g='';const yt=4;
+  for(let i=0;i<=yt;i++){const v=ymax*i/yt;g+=`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${fmtY(v)}</text>`}
+  const xt=narrow?4:6;for(let i=0;i<=xt;i++){const v=x0+(x1-x0)*i/xt;g+=`<text x="${X(v)}" y="${H-12}" text-anchor="middle" font-size="12" fill="var(--mute)">${fmtX(v)}</text>`}
+  if(hline!=null)g+=`<line x1="${l}" x2="${W-r}" y1="${Y(hline)}" y2="${Y(hline)}" stroke="var(--blue)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  if(vline!=null&&vline>=x0&&vline<=x1)g+=`<line x1="${X(vline)}" x2="${X(vline)}" y1="${t}" y2="${H-b}" stroke="var(--blue)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  g+=`<path d="${xs.map((x,i)=>(i?'L':'M')+X(x).toFixed(1)+','+Y(ys[i]).toFixed(1)).join('')}" fill="none" stroke="var(--red)" stroke-width="2.5" stroke-linejoin="round"/>`;
+  if(mark)g+=`<circle cx="${X(mark[0])}" cy="${Y(mark[1])}" r="6" fill="var(--red)" stroke="var(--card)" stroke-width="2"/>`;
+  g+=`<line id="${id}x" x1="0" x2="0" y1="${t}" y2="${H-b}" stroke="var(--mute)" visibility="hidden"/><rect x="${l}" y="${t}" width="${W-l-r}" height="${H-t-b}" fill="transparent"/>`;
+  s.innerHTML=g;
+  const cross=s.querySelector('#'+id+'x');
+  s.onpointermove=e=>{const bb=s.getBoundingClientRect(),px=e.clientX-bb.left;if(px<l||px>W-r){s.onpointerleave();return}
+    const xv=x0+(px-l)/(W-l-r)*(x1-x0),i=Math.round((xv-x0)/(x1-x0)*(xs.length-1));
+    cross.setAttribute('x1',X(xs[i]));cross.setAttribute('x2',X(xs[i]));cross.setAttribute('visibility','visible');
+    tip.innerHTML=tipFn(xs[i],ys[i]);tip.style.display='block';tip.style.left=Math.min(px+12,W-tip.offsetWidth-4)+'px';tip.style.top=(t+4)+'px'};
+  s.onpointerleave=()=>{tip.style.display='none';cross.setAttribute('visibility','hidden')};
+}
+
+function drawScatter(){
+  const box=$('figSc'),s=box.querySelector('svg'),tip=box.querySelector('.tip'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const m=M(),l=48,r=14,t=12,b=38,X=v=>l+v*(W-l-r),Y=v=>t+(1-v)*(H-t-b);
+  let g='';for(let i=0;i<=4;i++){const v=i/4;g+=`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${pct(v)}</text><text x="${X(v)}" y="${H-20}" text-anchor="middle" font-size="12" fill="var(--mute)">${pct(v)}</text>`}
+  g+=`<text x="${(l+W-r)/2}" y="${H-4}" text-anchor="middle" font-size="12" fill="var(--mute)">Previsto</text><line x1="${X(0)}" y1="${Y(0)}" x2="${X(1)}" y2="${Y(1)}" stroke="var(--mute)" stroke-dasharray="4 4"/>`;
+  const pts=events.filter(e=>e.inc).map(e=>({e,p:occ(m,e.listeners,e.cap,e.price)}));
+  g+=pts.map((d,i)=>`<circle data-i="${i}" cx="${X(d.p)}" cy="${Y(d.e.occ)}" r="6" fill="var(--red)" stroke="var(--card)" stroke-width="2"/>`).join('');
+  s.innerHTML=g;
+  s.onpointermove=e=>{const bb=s.getBoundingClientRect(),px=e.clientX-bb.left,py=e.clientY-bb.top;let best=null,bd=400;
+    pts.forEach(d=>{const dd=(X(d.p)-px)**2+(Y(d.e.occ)-py)**2;if(dd<bd){bd=dd;best=d}});
+    if(!best){tip.style.display='none';return}
+    tip.innerHTML=`<b>${esc(tc(best.e.artist))}</b> · ${esc(tc(best.e.venue))}<br>Real ${pct(best.e.occ)} · previsto ${pct(best.p)}`;tip.style.display='block';
+    tip.style.left=clamp(px+12,0,W-tip.offsetWidth-4)+'px';tip.style.top=clamp(py-40,0,H-40)+'px'};
+  s.onpointerleave=()=>tip.style.display='none';
+}
+
+function render(){
+  const m=M(),{L,C,P,t}=inp(),rw=raw(m,L,C,P),o=clamp(rw,0,1);
+  $('priceOut').textContent=eur(P,P%1?2:0);$('targetOut').textContent=pct(t);
+  const tix=Math.round(o*C);
+  $('occN').textContent=pct(o);$('tixN').textContent=`${nf(tix)} de ${nf(C)}`;$('revN').textContent=eur(tix*P);
+  const sp=soPrice(m,L,C,t);
+  $('soN').textContent=sp==null?'n/d':sp<=0?`não chega (máx. ${pct(occ(m,L,C,0))})`:eur(sp,2);
+  const fl=$('flag');fl.hidden=true;fl.classList.remove('warn');
+  if(rw>1){fl.hidden=false;fl.textContent=`Procura acima da lotação (${pct(rw)}): sala pequena ou preço baixo`}
+  else if(rw<0){fl.hidden=false;fl.classList.add('warn');fl.textContent='O modelo prevê abaixo de 0%: fora dos dados conhecidos'}
+  if(m.P>=0){fl.hidden=false;fl.classList.add('warn');fl.textContent='Neste modelo o preço não baixa a ocupação: não serve para escolher preço'}
+  drawSeats(o,C);
+  renderCap(m,L,C,P);
+  // price curves
+  const xmax=Math.max(60,Math.ceil(P/10)*10),xs=[...Array(121)].map((_,i)=>i*xmax/120);
+  const oc=xs.map(x=>occ(m,L,C,x)),rv=xs.map((x,i)=>x*Math.round(oc[i]*C));
+  lineChart('figOcc',xs,oc,{ymax:1,fmtY:pct,fmtX:v=>nf(v)+'€',mark:[P,o],hline:t,vline:sp,tipFn:(x,y)=>`${eur(x,2)} → ${pct(y)} · ${nf(Math.round(y*C))} bilhetes`});
+  const rmax=Math.max(...rv,1),bi=rv.indexOf(rmax);
+  lineChart('figRev',xs,rv,{ymax:rmax*1.1,fmtY:v=>v>=1000?nf(v/1000,v<10000?1:0)+'k':nf(v),fmtX:v=>nf(v)+'€',mark:[P,P*tix],tipFn:(x,y)=>`${eur(x,2)} → ${eur(y)}`});
+  const a=artists[$('artist').value],v=venues[$('venue').value]||{name:`uma sala de ${nf(C)} lugares`};
+  $('priceLead').textContent=m.P>=0?`No modelo recalculado o efeito do preço é positivo (${nf(m.P,4)} por euro), por isso as curvas não ajudam a escolher preço. Usa o modelo V5 ou junta mais dados.`:
+   `Para ${a.name} em ${v.name}, cada euro a mais no bilhete tira cerca de ${nf(-m.P*100,1)} pontos percentuais à ocupação. `+(sp==null||sp<=0?`Nem a preço muito baixo o modelo chega a ${pct(t)}: considera uma sala mais pequena. `:`A sala chega a ${pct(t)} até ${eur(sp,2)}. `)+`A receita é máxima perto de ${eur(xs[bi],2)} (${eur(rmax)}).`+(` A regra da folha SETUP sugere ${eur(0.001*L+13.011,2)} e uma sala de cerca de ${nf(0.008*L+560.05)} lugares para este artista.`);
+  // accounts
+  const man=Number($('manual').value),sold=man>0?Math.min(man,C):tix,rev=sold*P,fee=rev*(Number($('fee').value)||0)/100;
+  const cv=Number($('cachV').value)||0,rv2=Number($('rentV').value)||0,oth=Number($('other').value)||0;
+  const cach=S.cach==='fix'?cv:rev*cv/100,rent=S.rent==='fix'?rv2:rev*rv2/100,profit=rev-fee-cach-rent-oth;
+  const fixed=(S.cach==='fix'?cv:0)+(S.rent==='fix'?rv2:0)+oth,varp=(Number($('fee').value)||0)/100+(S.cach==='pct'?cv/100:0)+(S.rent==='pct'?rv2/100:0);
+  const be=P*(1-varp)>0?Math.ceil(fixed/(P*(1-varp))):null;
+  $('cachRec').textContent=`Recomendado pela folha: ${eur(Math.max(0,L*1.1332-693))} (1,1332 × ouvintes − 693)`;
+  $('rentRec').textContent=`Previsto pela folha: ${eur(Math.max(0,3.5*C-150))} (3,5 × lotação − 150)`;
+  $('acc').innerHTML=`<tr><td>Bilhetes ${man>0?'(o teu palpite)':'previstos'}</td><td>${nf(sold)}</td></tr><tr><td>Receita bruta (${eur(P,2)} × ${nf(sold)})</td><td>${eur(rev)}</td></tr><tr><td>Receita se esgotar</td><td>${eur(P*C)}</td></tr><tr><td>Comissão de bilheteira</td><td>− ${eur(fee)}</td></tr><tr><td>Cachet do artista</td><td>− ${eur(cach)}</td></tr><tr><td>Sala</td><td>− ${eur(rent)}</td></tr><tr><td>Outros custos</td><td>− ${eur(oth)}</td></tr><tr class="tot"><td>Lucro previsto</td><td class="${profit>=0?'pos':'neg'}">${eur(profit)}</td></tr><tr><td>Ponto de equilíbrio</td><td>${be==null?'n/d':be>C?`${nf(be)} bilhetes (acima da lotação)`:`${nf(be)} bilhetes (${pct(be/C)} da sala)`}</td></tr>`;
+  renderModel();renderFz();
+}
+
+function renderCap(m,L,C,P){
+  const ti=tierOf(C);
+  $('capV').textContent=`${nf(C)} lugares (${tierLbl(ti)})`;
+  $('tiers').innerHTML=TIERS.map((_,i)=>`<button type="button" data-t="${i}" aria-pressed="${i===ti}">${tierLbl(i)}</button>`).join('');
+  const a=artists[$('artist').value],cur=Number($('venue').value),v=venues[cur];
+  const list=venues.map((v,i)=>({v,i})).filter(({v})=>v.region===S.reg&&tierOf(v.cap)===ti).sort((p,q)=>p.v.cap-q.v.cap);
+  $('sugH').textContent=`Escolhe a sala · ${S.reg}, ${tierLbl(ti)} lugares`;
+  $('sugNote').textContent='Lotações aproximadas, a confirmar com cada sala. Custo da sala: valor real da tua folha quando existe, senão a regra 3,5 × lotação − 150.';
+  $('sugL').innerHTML=list.length?list.map(({v,i})=>`<li><button type="button" data-v="${i}" aria-pressed="${i===cur}"><span class="nm">${esc(v.name)}</span><span class="mt">${esc(v.city)} · ~${nf(v.cap)} lugares</span><span class="co">Sala: ${eur(rentOf(v))}${v.r?' (real)':' (estimado)'}</span></button></li>`).join(''):`<li class="hint">Ainda não há salas de referência em ${esc(S.reg)} neste escalão. Muda o tamanho da sala ou escreve a lotação em Ajustes avançados.</li>`;
+  if(!v){$('fullP').innerHTML=`<p class="hint">Escolhe uma sala à esquerda para veres quanto custa e quanto ganhas com a sala cheia.</p>`;return}
+  const rent=Number($('rentV').value)||0,full=P*v.cap,fee=full*(Number($('fee').value)||0)/100,oth=Number($('other').value)||0;
+  const cv=Number($('cachV').value)||0,cach=S.cach==='fix'?cv:full*cv/100,prof=full-rent-cach-fee-oth;
+  const o=occ(m,L,v.cap,P),t2=Math.round(o*v.cap),r2=t2*P,p2=r2-rent-(S.cach==='fix'?cv:r2*cv/100)-r2*(Number($('fee').value)||0)/100-oth;
+  $('fullP').innerHTML=`<p class="hint">${esc(v.name)} · ${nf(v.cap)} lugares a ${eur(P,P%1?2:0)}</p><div class="big2 ${prof>=0?'pos':'neg'}">${eur(prof)}</div><table class="acc"><tr><td>Receita com sala cheia</td><td>${eur(full)}</td></tr><tr><td>Custo da sala${v.r?'':' (estimado)'}</td><td>− ${eur(rent)}</td></tr><tr><td>Cachet de ${esc(a.name)}</td><td>− ${eur(cach)}</td></tr>${fee?`<tr><td>Comissão de bilheteira</td><td>− ${eur(fee)}</td></tr>`:''}${oth?`<tr><td>Outros custos</td><td>− ${eur(oth)}</td></tr>`:''}<tr class="tot"><td>Lucro com sala cheia</td><td>${eur(prof)}</td></tr></table><p class="hint" style="margin-top:10px">Com a ocupação prevista (${pct(o)}, ${nf(t2)} bilhetes) o lucro seria ${eur(p2)}. Ajusta cachet e custos em <a href="#contas">Contas do evento</a>.</p>`;
+}
+function renderModel(){
+  const m=M(),f=(x,d)=>x==null?'–':Math.abs(x)<0.01&&x!==0?x.toExponential(2).replace('e','×10^'):nf(x,d);
+  $('modelHint').textContent=S.model==='v5'?'Coeficientes do separador “Testing regression w real data” (11 eventos), tal como o DASHBOARD BETA usa.':(FIT?`OLS calculado agora sobre ${FIT.n} eventos marcados na tabela de dados.`:'Marca pelo menos 5 eventos para recalcular.');
+  $('formula').textContent=`% sala = ${nf(m.a,4)} ${m.L<0?'−':'+'} ${Math.abs(m.L).toExponential(3)} × ouvintes ${m.C<0?'−':'+'} ${Math.abs(m.C).toExponential(3)} × lotação ${m.P<0?'−':'+'} ${nf(Math.abs(m.P),4)} × preço`;
+  const rows=[['Constante','a','—'],['Ouvintes/mês','L','mais fama, mais vendas'],['Lotação','C','sala maior, menor %'],['Preço (€)','P','mais caro, menor %']];
+  $('coef').innerHTML=`<tr><th>Variável</th><th class="r">Coeficiente</th><th class="r">Erro padrão</th><th class="r">t</th><th>Regra esperada</th></tr>`+rows.map(([n,k,rule])=>{const c=m[k],se=m.se[k],tt=se?c/se:null;const bad=(k==='C'&&c>0)||(k==='P'&&c>=0)||(k==='L'&&c<=0);return`<tr><td>${n}</td><td class="r ${bad?'neg':''}">${f(c,4)}</td><td class="r">${se==null?'manual':f(se,4)}</td><td class="r">${tt==null?'–':nf(tt,2)}</td><td>${rule}${bad?' <b class="neg">✕ contrária</b>':''}</td></tr>`}).join('');
+  $('coefNote').textContent=`R² = ${nf(m.r2,2)} com ${m.n} eventos. ${S.model==='v5'?'O coeficiente da lotação foi afinado à mão na folha (célula “COEFFICIENT WORKED”), por isso não tem erro padrão. ':''}Um |t| abaixo de 2 quer dizer que o efeito ainda não se distingue do acaso.`;
+  drawScatter();
+}
+
+function renderTables(){
+  $('evT').innerHTML=`<thead><tr><th>No modelo</th><th>Artista</th><th>Sala</th><th>Cidade</th><th class="r">Preço</th><th class="r">Lotação</th><th class="r">Vendidos</th><th class="r">% sala</th><th class="r">Ouvintes</th><th>Concerto</th></tr></thead><tbody>`+
+   events.map((e,i)=>`<tr class="${e.inc?'':'off'}"><td><input class="chk" type="checkbox" data-i="${i}" ${e.inc?'checked':''} aria-label="Incluir ${esc(e.artist)} no modelo"></td><td>${esc(tc(e.artist))}</td><td>${esc(tc(e.venue))}</td><td>${esc(e.city==='Lisbon'?'Lisboa':e.city)}</td><td class="r">${eur(e.price,2)}</td><td class="r">${nf(e.cap)}</td><td class="r">${nf(e.sold)}</td><td class="r">${pct(e.occ)}</td><td class="r">${nf(e.listeners)}</td><td>${esc(e.concert)}</td></tr>`).join('')+'</tbody>';
+  renderArtists();
+  $('veT').innerHTML=`<tr><th>Sala</th><th>Cidade</th><th class="r">Lotação</th><th>Fonte</th></tr>`+[...venues].sort((a,b)=>a.cap-b.cap).map(v=>`<tr><td>${esc(v.name)}</td><td>${esc(v.city)}</td><td class="r">${nf(v.cap)}</td><td>${v.f?'Folha':'Aprox.'}</td></tr>`).join('');
+  $('caT').innerHTML=`<tr><th>Artista</th><th class="r">Ouvintes</th><th class="r">Cachet</th><th class="r">Fórmula</th></tr>`+D.cachets.map(c=>`<tr><td>${esc(c.artist)}${c.press?' †':''}</td><td class="r">${nf(c.listeners)}</td><td class="r">${eur(c.cachet)}</td><td class="r">${eur(Math.max(0,c.listeners*1.1332-693))}</td></tr>`).join('');
+  $('reT').innerHTML=`<tr><th>Sala</th><th class="r">Lotação</th><th class="r">Renda</th><th class="r">Fórmula</th></tr>`+D.rents.map(r=>`<tr><td>${esc(r.venue)}</td><td class="r">${nf(r.cap)}</td><td class="r">${eur(r.rent)}</td><td class="r">${eur(3.5*r.cap-150)}</td></tr>`).join('');
+}
+function renderArtists(){
+  const q=$('aq').value.toLowerCase().trim();
+  $('arT').innerHTML=`<tr><th>Artista</th><th class="r">Lisboa</th><th class="r">Porto</th></tr>`+artists.filter(a=>a.name.toLowerCase().includes(q)).map(a=>`<tr><td>${esc(a.name)}</td><td class="r">${a.lis!=null?nf(a.lis):'–'}</td><td class="r">${a.por!=null?nf(a.por)+(a.est?'*':''):'–'}</td></tr>`).join('');
+}
+
+// events
+$('artist').onchange=$('venue').onchange=()=>{autoFill();render()};
+for(const id of['lis','price','target','cachV','rentV','fee','other','manual'])$(id).addEventListener('input',render);
+$('capR').addEventListener('input',()=>{$('cap').value=idxToCap(Number($('capR').value));if($('venue').value!=='-1'){$('venue').value='-1';autoFill()}render()});
+$('cap').addEventListener('input',()=>{const c=Number($('cap').value);if(c>0)$('capR').value=capToIdx(c);render()});
+$('tiers').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const i=Number(b.dataset.t);$('capR').value=i*100+50;$('cap').value=idxToCap(i*100+50);if($('venue').value!=='-1'){$('venue').value='-1';autoFill()}render()});
+$('sugL').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;$('venue').value=b.dataset.v;autoFill();render()});
+$('regSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.reg=b.dataset.r;syncReg();if($('venue').value!=='-1'&&venues[$('venue').value].region!==S.reg){$('venue').value='-1'}autoFill();render()};
+$('modelSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.model=b.dataset.m;syncSeg();render()};
+$('cachSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.cach=b.dataset.t;$('cachV').value=S.cach==='pct'?20:1000;syncSeg();render()};
+$('rentSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.rent=b.dataset.t;$('rentV').value=S.rent==='pct'?20:800;syncSeg();render()};
+$('f').onsubmit=$('fin').onsubmit=e=>e.preventDefault();
+$('aq').addEventListener('input',renderArtists);
+$('evT').addEventListener('change',e=>{const c=e.target.closest('input[data-i]');if(!c)return;events[c.dataset.i].inc=c.checked;c.closest('tr').classList.toggle('off',!c.checked);FIT=ols(events.filter(x=>x.inc));render()});
+
+// ---- festival ----
+const LU=[{n:'Filipe Karlsson',L:18800},{n:'Luís Severo',L:13300},{n:'Astra Vaga',L:3000,prov:1},{n:'Cris',L:4000,prov:1},{n:'Manila',L:3000,prov:1},{n:'Vitória Vermelho',L:2500,prov:1}];
+const fzCach=L=>Math.max(0,Math.round((1.1332*L-693)/50)*50);
+LU.forEach(a=>a.c=fzCach(a.L));
+const FZ={priceAuto:true};
+const recP=L=>0.001*L+13.011;
+function drawLineup(){
+  $('luT').innerHTML=`<tr><th>Artista</th><th class="r">Ouvintes/mês</th><th class="r">Cachet (€)</th><th><span class="sr">Remover</span></th></tr>`+LU.map((a,i)=>`<tr><td><input data-i="${i}" data-k="n" value="${esc(a.n)}" aria-label="Nome do artista ${i+1}"></td><td><input data-i="${i}" data-k="L" type="number" min="0" step="100" value="${a.L}" aria-label="Ouvintes de ${esc(a.n)}">${a.prov?'<div class="hint">provisório</div>':''}</td><td><input data-i="${i}" data-k="c" type="number" min="0" step="50" value="${a.c}" aria-label="Cachet de ${esc(a.n)}"></td><td><button type="button" class="x" data-del="${i}" aria-label="Remover ${esc(a.n)}">×</button></td></tr>`).join('');
+}
+function renderFz(){
+  const live=LU.filter(a=>a.n.trim()||a.L);
+  const head=live.reduce((b,a)=>a.L>(b?.L??-1)?a:b,null);
+  const mult=Number($('fzMult').value);$('fzMultOut').textContent=nf(mult,2)+'×';
+  const hp=head?recP(head.L):0,auto=Math.round(hp*mult*2)/2;
+  if(FZ.priceAuto)$('fzPrice').value=auto;
+  const P=Number($('fzPrice').value)||0,C=Math.max(1,Number($('fzCap').value)||1);
+  $('fzPriceHint').textContent=head?`Regra: ${nf(mult,2)} × ${eur(hp,2)} (preço da folha para ${head.n}) = ${eur(hp*mult,2)}.`+(FZ.priceAuto?'':' Escreveste outro valor; mexe no multiplicador para voltar à regra.'):'';
+  const cach=live.reduce((s,a)=>s+(Number(a.c)||0),0),rent=Number($('fzRent').value)||0,prod=Number($('fzProd').value)||0,fee=(Number($('fzFee').value)||0)/100;
+  const cost=cach+rent+prod,net=P*(1-fee),be=net>0?Math.ceil(cost/net):null;
+  $('fzHead').textContent=head?head.n:'–';
+  $('fzP').textContent=eur(P,P%1?2:0);
+  $('fzCost').textContent=eur(cost);
+  $('fzBE').textContent=be==null?'n/d':be>C?`não chega (${nf(be)} > ${nf(C)})`:`${nf(be)} bilhetes · ${pct(be/C)}`;
+  const n=live.length;
+  $('fzAcc').innerHTML=`<tr><td>${n} artistas · cachets somados</td><td>− ${eur(cach)}</td></tr><tr><td>Recinto</td><td>− ${eur(rent)}</td></tr><tr><td>Produção</td><td>− ${eur(prod)}</td></tr><tr><td>Receita líquida se esgotar (${nf(C)} × ${eur(net,2)})</td><td>${eur(C*net)}</td></tr><tr class="tot"><td>Resultado se esgotar</td><td class="${C*net-cost>=0?'pos':'neg'}">${eur(C*net-cost)}</td></tr><tr><td>Preço por artista no cartaz</td><td>${n?eur(P/n,2):'–'}</td></tr>`;
+  const sc=[.3,.5,.7,.85,1];
+  $('fzSc').innerHTML=`<thead><tr><th>Ocupação</th><th class="r">Bilhetes</th><th class="r">Receita líquida</th><th class="r">Resultado</th></tr></thead><tbody>`+sc.map(o=>{const t=Math.round(o*C),r=t*net-cost;return`<tr><td>${pct(o)}</td><td class="r">${nf(t)}</td><td class="r">${eur(t*net)}</td><td class="r ${r>=0?'pos':'neg'}">${eur(r)}</td></tr>`}).join('')+'</tbody>';
+  $('fzRisk').textContent=!head||be==null?'':be>C?`Mesmo esgotado o festival não paga os custos a ${eur(P,2)}. Sobe o preço, aumenta a lotação ou baixa cachets.`:`Para empatar precisas que cerca de ${pct(be/Math.max(1,head.L))} dos ouvintes mensais de ${head.n} comprem passe (${nf(be)} pessoas)${be/head.L>0.05?', o que é muito para depender só do cabeça de cartaz: aqui o conceito e os outros nomes têm de puxar':''}. O preço do passe é ${nf(P/Math.max(1,hp),2)}× o preço de um concerto de ${head.n} a solo.`;
+  const xs=[...Array(101)].map((_,i)=>i*C/100),ys=xs.map(x=>x*net),ymax=Math.max(C*net,cost)*1.1||1;
+  lineChart('figFz',xs,ys,{ymax,fmtY:v=>v>=1000?nf(v/1000,v<10000?1:0)+'k':nf(v),fmtX:v=>nf(Math.round(v)),hline:cost,vline:be,tipFn:(x,y)=>`${nf(Math.round(x))} bilhetes → ${eur(y)} · ${y-cost>=0?'lucro':'prejuízo'} ${eur(Math.abs(y-cost))}`});
+}
+$('fzRent').value=Math.max(0,Math.round((3.5*Number($('fzCap').value)-150)/50)*50);
+drawLineup();
+$('luT').addEventListener('input',e=>{const t=e.target,i=t.dataset.i;if(i==null)return;const a=LU[i];
+  if(t.dataset.k==='n')a.n=t.value;else if(t.dataset.k==='L'){a.L=Number(t.value)||0;a.prov=0;a.c=fzCach(a.L);const c=t.closest('tr').querySelector('[data-k=c]');c.value=a.c;const h=t.parentNode.querySelector('.hint');if(h)h.remove()}else a.c=Number(t.value)||0;renderFz()});
+$('luT').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;LU.splice(b.dataset.del,1);drawLineup();renderFz()});
+$('luAdd').onclick=()=>{LU.push({n:'',L:0,c:0});drawLineup();renderFz();$('luT').querySelector(`[data-i="${LU.length-1}"][data-k=n]`).focus()};
+$('fzMult').addEventListener('input',()=>{FZ.priceAuto=true;renderFz()});
+$('fzPrice').addEventListener('input',()=>{FZ.priceAuto=false;renderFz()});
+$('fzCap').addEventListener('input',()=>{$('fzRent').value=Math.max(0,Math.round((3.5*Number($('fzCap').value)-150)/50)*50);renderFz()});
+for(const id of['fzRent','fzProd','fzFee'])$(id).addEventListener('input',renderFz);
+$('fz').onsubmit=e=>e.preventDefault();
+
+autoFill();
+$('price').value=15;
+renderTables();render();
+function route(){const f=location.hash==='#festival';$('pgC').hidden=f;$('pgF').hidden=!f;$('tabF').setAttribute('aria-current',f?'page':'false');$('tabC').setAttribute('aria-current',f?'false':'page');if(f)scrollTo(0,0);render()}
+addEventListener('hashchange',route);route();
+let lastW=0;const ro=new ResizeObserver(()=>{const w=document.body.clientWidth;if(w!==lastW){lastW=w;render()}});ro.observe(document.body);
+}
+</script>
+</body>
+</html>
