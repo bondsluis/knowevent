@@ -1,0 +1,16 @@
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Segredos / ambiente
+.env
+.env.*
+!.env.example
+
+# Netlify / Supabase local
+.netlify/
+supabase/.branches/
+supabase/.temp/
+
+# Node (para o futuro)
+node_modules/
