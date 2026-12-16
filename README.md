@@ -8,7 +8,7 @@ Simulador para promotores de concertos: escolhe-se um artista, uma sala e um pre
 knowevent/
 ├── public/               ← o que vai para o ar (o Netlify publica esta pasta)
 │   ├── index.html        ← o site inteiro (HTML + CSS + JS num só ficheiro)
-│   └── config.js         ← URL e chave pública do Supabase (vazio por agora)
+│   └── config.js         ← URL e chave pública do Supabase (cole aqui)
 ├── supabase/
 │   ├── schema.sql        ← tabelas da base de dados (artistas, salas, eventos, vendas, previsões)
 │   └── seed.sql          ← dados iniciais tirados da folha V5 (32 salas, 16 artistas, 19 eventos)
@@ -71,15 +71,29 @@ Porquê Supabase: é Postgres a sério (SQL, relações entre artistas/salas/eve
 3. Nova query → cole `supabase/seed.sql` → **Run** (carrega os dados da folha V5).
 4. Em **Table Editor** já vê as tabelas preenchidas; a vista `event_results` mostra a % de ocupação e se esgotou.
 
-### Ligar ao site (quando chegar a altura)
-1. No Supabase: **Project Settings → API** copie *Project URL* e a chave **anon public**.
-2. No Netlify: **Site configuration → Environment variables** adicione `SUPABASE_URL` e `SUPABASE_ANON_KEY`.
-3. No próximo deploy, `scripts/build-config.sh` escreve-as em `public/config.js` e o site passa a tê-las em `window.KNOWEVENT_CONFIG`.
+### Ligar ao site
+1. **Supabase → SQL Editor → New query** → cole `supabase/02_site_access.sql` → **Run**.
+   Abre leitura pública (só leitura) a cidades, artistas, salas, ouvintes, eventos e vendas, que o site já mostra hoje. Cachets, rendas e previsões continuam privados. Cria as vistas `site_events`, `site_artists` e `site_venues` que o site lê, e acrescenta os ouvintes do Spotify da folha que faltavam.
+2. **Supabase → Project Settings → API** (ou *Data API* / *API Keys*): copie o **Project URL** e a chave **anon public** (nos projetos novos chama-se **publishable**, começa por `sb_publishable_`).
+3. Abra `public/config.js` num editor de texto (Bloco de Notas / TextEdit) e cole os dois valores entre as aspas:
+   ```js
+   window.KNOWEVENT_CONFIG = {
+     SUPABASE_URL: "https://abcdefgh.supabase.co",
+     SUPABASE_ANON_KEY: "sb_publishable_..."
+   };
+   ```
+4. Volte a publicar: arraste a pasta `public/` para **Deploys** no Netlify (ou faça commit no GitHub).
+5. Confirme: no fim da página aparece **"Dados: Supabase (N eventos)."**. Se aparecer **"Dados: embutidos."**, o site não conseguiu ler o Supabase e está a usar os dados que traz dentro (abra a consola do browser, F12, para ver o erro).
+
+Alternativa com GitHub: em vez de editar `config.js`, defina `SUPABASE_URL` e `SUPABASE_ANON_KEY` em **Netlify → Site configuration → Environment variables**; o `scripts/build-config.sh` escreve-as no `config.js` em cada deploy. (Num site arrastado não há build, por isso aí tem de ser no `config.js`.)
+
+O que o site lê do Supabase: eventos históricos, ouvintes por artista/cidade e salas. Se um artista existir nos dois lados, ganha o valor do Supabase. Cachets e rendas continuam a vir dos dados embutidos.
+
+Para acrescentar dados novos: **Table Editor** → tabela `events` (+ `ticket_sales_snapshots` com os bilhetes vendidos) ou `artist_listeners`. O site lê-os no próximo carregamento, sem novo deploy.
 
 Importante:
-- **Nunca** ponha a chave `service_role` no site nem no GitHub. Só a `anon`.
-- O `schema.sql` liga a segurança por linhas (RLS): por defeito só utilizadores autenticados conseguem ler, e ninguém escreve a partir do browser. Cachets e rendas são dados comerciais, por isso não estão abertos ao público.
-- Hoje o site ainda usa os dados embutidos no `index.html`; ligá-lo às tabelas é o passo seguinte.
+- **Nunca** ponha a chave `service_role` / `secret` no site nem no GitHub. Só a `anon` / `publishable`, que é pública por natureza.
+- Escrever na base só pelo painel do Supabase; o site só lê.
 
 ### O que cada tabela guarda
 | Tabela | Conteúdo |
